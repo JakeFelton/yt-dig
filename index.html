@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT Dig</title>
+  <style>
+    :root {
+      --bg:               #0d0d10;
+      --sidebar-bg:       #111115;
+      --card-bg:          #18181d;
+      --card-hover:       #1e1e24;
+      --border:           #28282f;
+      --border-light:     #323239;
+      --accent:           #4f8fff;
+      --accent-hover:     #6ba3ff;
+      --accent-glow:      rgba(79, 143, 255, 0.25);
+      --text:             #e2e2e8;
+      --text-dim:         #9898a6;
+      --text-muted:       #555560;
+      --tag-bg:           #1e1e24;
+      --tag-active-bg:    #172035;
+      --tag-active-text:  #6ba3ff;
+      --tag-active-border:#4f8fff;
+      --badge-new:        rgba(34,197,94,0.15);
+      --badge-new-text:   #4ade80;
+      --badge-old:        rgba(251,191,36,0.15);
+      --badge-old-text:   #fbbf24;
+      --badge-pre-bg:     rgba(167,139,250,0.15);
+      --badge-pre-text:   #a78bfa;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      font-size: 14px;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────────────────── */
+
+    .sidebar {
+      width: 292px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar-search {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: var(--text-muted); }
+
+    /* Era tabs */
+    .era-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .era-tab {
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .era-tab:hover { border-color: var(--border-light); color: var(--text-dim); }
+    .era-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .era-tab[data-era="old"].active  { background: #b45309; border-color: #b45309; }
+    .era-tab[data-era="pre2008"].active { background: #6d28d9; border-color: #6d28d9; }
+
+    /* Tag chips */
+    .tag-section {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tag-section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+    .tag-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 80px;
+      overflow-y: auto;
+    }
+    .tag-filters::-webkit-scrollbar { width: 3px; }
+    .tag-filters::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .tag-chip {
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-dim);
+      font-size: 10px;
+      padding: 2px 7px;
+      cursor: pointer;
+      transition: all 0.12s;
+      line-height: 1.5;
+    }
+    .tag-chip:hover { border-color: var(--border-light); color: var(--text); }
+    .tag-chip.active {
+      background: var(--tag-active-bg);
+      border-color: var(--tag-active-border);
+      color: var(--tag-active-text);
+    }
+
+    /* Pattern list */
+    .pattern-list-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 5px 0;
+    }
+    .pattern-list-wrap::-webkit-scrollbar { width: 3px; }
+    .pattern-list-wrap::-webkit-scrollbar-track { background: transparent; }
+    .pattern-list-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .pattern-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: background 0.1s, border-color 0.1s;
+      user-select: none;
+    }
+    .pattern-item:hover { background: var(--card-bg); }
+    .pattern-item.selected {
+      background: var(--card-hover);
+      border-left-color: var(--accent);
+    }
+    .pattern-item-title { font-size: 12px; color: var(--text); margin-bottom: 2px; font-weight: 500; }
+    .pattern-item-template {
+      font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .pattern-item-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+    .pattern-item-tag {
+      font-size: 9px;
+      color: var(--text-muted);
+      background: var(--tag-bg);
+      border-radius: 3px;
+      padding: 1px 4px;
+    }
+
+    .list-empty {
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .list-count {
+      padding: 5px 12px 2px;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* ── Main ────────────────────────────────────────────────────────────── */
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 32px 48px;
+      overflow-y: auto;
+    }
+
+    .hero { text-align: center; }
+    .hero-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      color: var(--text);
+    }
+    .hero-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.2px;
+    }
+
+    /* Pattern card */
+    .pattern-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+    }
+    .pattern-card-empty {
+      width: 100%;
+      text-align: center;
+    }
+    .pattern-card-empty span {
+      display: inline-block;
+      background: var(--tag-bg);
+      border: 1px dashed var(--border-light);
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .pattern-card-content { width: 100%; }
+    .pattern-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .pattern-card-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+    .pattern-card-badges { display: flex; gap: 5px; }
+    .badge {
+      font-size: 9px;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .badge-new     { background: var(--badge-new); color: var(--badge-new-text); }
+    .badge-old     { background: var(--badge-old); color: var(--badge-old-text); }
+    .badge-pre2008 { background: var(--badge-pre-bg); color: var(--badge-pre-text); }
+    .badge-date  { background: rgba(79,143,255,0.12); color: #6ba3ff; }
+    .badge-count { background: rgba(251,191,36,0.12); color: #fbbf24; }
+
+    .pattern-card-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 7px; }
+    .pattern-card-template {
+      font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px;
+      color: var(--accent);
+      background: rgba(79, 143, 255, 0.07);
+      border: 1px solid rgba(79, 143, 255, 0.15);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 9px;
+    }
+    .pattern-card-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Toggles */
+    .controls {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .toggle-label { font-size: 13px; color: var(--text-dim); }
+
+    .toggle-switch {
+      position: relative;
+      width: 38px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .toggle-track::before {
+      content: '';
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      left: 2px;
+      top: 2px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: all 0.2s;
+    }
+    .toggle-switch input:checked ~ .toggle-track {
+      background: rgba(79, 143, 255, 0.18);
+      border-color: var(--accent);
+    }
+    .toggle-switch input:checked ~ .toggle-track::before {
+      transform: translateX(17px);
+      background: var(--accent);
+    }
+
+    .manual-field {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .manual-field.show { display: flex; }
+    .manual-field label { font-size: 11px; color: var(--text-muted); }
+    .manual-field input {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      color: var(--text);
+      font-size: 13px;
+      width: 155px;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.15s;
+    }
+    .manual-field input:focus { border-color: var(--accent); }
+
+    /* Query preview */
+    .preview {
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+    }
+    .preview-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .preview-value {
+      font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px;
+      color: var(--text-dim);
+      word-break: break-all;
+      min-height: 18px;
+    }
+    .preview-value.has-value { color: var(--text); }
+    .preview-sort {
+      margin-top: 5px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Find button */
+    .find-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 14px 42px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.1px;
+      transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+    }
+    .find-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px var(--accent-glow);
+    }
+    .find-btn:active { transform: translateY(0); box-shadow: none; }
+
+    /* Error state */
+    .error-screen {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 40px;
+    }
+    .error-title { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+    .error-body { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .error-body code {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px; font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-search">
+      <input id="searchInput" type="search" class="search-input" placeholder="Search patterns…" autocomplete="off" />
+    </div>
+
+    <div class="era-tabs" id="eraTabs">
+      <button class="era-tab active" data-era="all">All</button>
+      <button class="era-tab" data-era="new">New</button>
+      <button class="era-tab" data-era="old">Old</button>
+      <button class="era-tab" data-era="pre2008">Pre-2008</button>
+    </div>
+
+    <div class="tag-section">
+      <div class="tag-section-label">Filter by tag</div>
+      <div class="tag-filters" id="tagFilters"></div>
+    </div>
+
+    <div class="list-count" id="listCount"></div>
+    <div class="pattern-list-wrap" id="patternList"></div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <div class="hero">
+      <div class="hero-title">YT Dig</div>
+      <div class="hero-sub">Surface the unseen</div>
+    </div>
+
+    <!-- Selected pattern card -->
+    <div class="pattern-card" id="patternCard">
+      <div class="pattern-card-empty" id="cardEmpty">
+        <span>No pattern pinned — will pick randomly from filtered list</span>
+      </div>
+      <div class="pattern-card-content" id="cardContent" style="display:none">
+        <div class="pattern-card-top">
+          <div class="pattern-card-eyebrow">Active Pattern</div>
+          <div class="pattern-card-badges" id="cardBadges"></div>
+        </div>
+        <div class="pattern-card-title" id="cardTitle"></div>
+        <div class="pattern-card-template" id="cardTemplate"></div>
+        <div class="pattern-card-meta" id="cardMeta"></div>
+      </div>
+    </div>
+
+    <!-- Toggles + manual inputs -->
+    <div class="controls">
+      <div class="control-group">
+        <label class="toggle-row">
+          <span class="toggle-label">Randomize Date</span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="randomDate" checked />
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+        <div class="manual-field" id="manualDateField">
+          <label for="manualDateInput">Date / Year</label>
+          <input type="date" id="manualDateInput" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="toggle-row">
+          <span class="toggle-label">Randomize Number</span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="randomNum" checked />
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+        <div class="manual-field" id="manualNumField">
+          <label for="manualNumInput">Number</label>
+          <input type="number" id="manualNumInput" min="0" max="999999" placeholder="e.g. 1234" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Query preview -->
+    <div class="preview">
+      <div class="preview-label">Query Preview</div>
+      <div class="preview-value" id="previewValue">—</div>
+      <div class="preview-sort" id="previewSort"></div>
+    </div>
+
+    <button class="find-btn" id="findBtn">Find Random Video</button>
+
+  </main>
+
+  <script>
+    // ── Pattern Library ───────────────────────────────────────────────────────
+    // Edit patterns here, or replace this block with your own window.PATTERNS array.
+    // Schema docs: see Projects/YT Dig/YT Dig.md in the vault.
+
+    window.PATTERNS = [
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MAP 1 — Brand-new videos with ~0 views  |  Sort by: Upload Date
+  // ══════════════════════════════════════════════════════════════════════════
+
+  { id: "m1-img-prefix", title: "IMG (prefix only)", template: "IMG",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "smartphone", "camera"],
+    description: "Bare IMG prefix — catches any unedited photo/video filename." },
+  { id: "m1-mvi-prefix", title: "MVI (prefix only)", template: "MVI",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "camera"] },
+  { id: "m1-pxl-prefix", title: "PXL (prefix only)", template: "PXL",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "smartphone", "android"] },
+  { id: "m1-fullsizerender", title: "FullSizeRender", template: "FullSizeRender",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "smartphone", "ios"] },
+  { id: "m1-rpreplay", title: "RPReplay", template: "RPReplay",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "screen-recorder", "ios"] },
+  { id: "m1-vts01", title: "VTS 01", template: "VTS 01",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "dvd"] },
+  { id: "m1-dvr", title: "DVR", template: "DVR",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "game-capture"] },
+  { id: "m1-vlcrecord", title: "VLC Record", template: "VLC Record",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "game-capture", "screen-recorder"] },
+  { id: "m1-robloxapp", title: "Robloxapp", template: "Robloxapp",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "game-capture"] },
+  { id: "m1-bmdjaaaf", title: "bmdjAAAF", template: "bmdjAAAF",
+    category: "new", sortBy: "uploadDate", tags: ["filename"] },
+  { id: "m1-lv0", title: "Lv 0", template: "Lv 0",
+    category: "new", sortBy: "uploadDate", tags: ["filename"] },
+  { id: "m1-recording-gvo", title: "Recording gvo (Zoom)", template: "Recording gvo",
+    category: "new", sortBy: "uploadDate", tags: ["filename", "zoom"] },
+  { id: "m1-videoplayback", title: "Videoplayback", template: "Videoplayback",
+    category: "new", sortBy: "uploadDate", tags: ["filename"] },
+
+  { id: "m1-ext-mp4",  title: '".MP4" (format)',  template: '".MP4"',  category: "new", sortBy: "uploadDate", tags: ["file-format"] },
+  { id: "m1-ext-3gp",  title: '".3gp" (format)',  template: '".3gp"',  category: "new", sortBy: "uploadDate", tags: ["file-format", "smartphone"] },
+  { id: "m1-ext-mov",  title: '".MOV" (format)',  template: '".MOV"',  category: "new", sortBy: "uploadDate", tags: ["file-format", "camera"] },
+  { id: "m1-ext-avi",  title: '".AVI" (format)',  template: '".AVI"',  category: "new", sortBy: "uploadDate", tags: ["file-format"] },
+  { id: "m1-ext-wmv",  title: '".WMV" (format)',  template: '".WMV"',  category: "new", sortBy: "uploadDate", tags: ["file-format"] },
+  { id: "m1-ext-flac", title: '".FLAC" (format)', template: '".FLAC"', category: "new", sortBy: "uploadDate", tags: ["file-format"], description: "Often catches copyright music uploads." },
+  { id: "m1-ext-wav",  title: '".WAV" (format)',  template: '".WAV"',  category: "new", sortBy: "uploadDate", tags: ["file-format"], description: "Often user-created music." },
+  { id: "m1-ext-3g2",  title: '".3g2" (format)',  template: '".3g2"',  category: "new", sortBy: "uploadDate", tags: ["file-format", "smartphone"] },
+
+  { id: "m1-my-edited-video",    title: '"My Edited Video"',    template: '"My Edited Video"',    category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"] },
+  { id: "m1-storage-emulated",   title: "/Storage/Emulated/",   template: "/Storage/Emulated/",   category: "new", sortBy: "uploadDate", tags: ["filename", "android", "video-editor"] },
+  { id: "m1-untitled-video",     title: '"Untitled video"',     template: '"Untitled video"',     category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"] },
+  { id: "m1-untitled-clipchamp", title: '"Untitled Video Made with Clipchamp"', template: '"Untitled Video Made with Clipchamp"', category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"] },
+  { id: "m1-untitled-design",    title: '"Untitled Design"',    template: '"Untitled Design"',    category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"] },
+  { id: "m1-sequence-01-1",      title: '"Sequence 01 1"',      template: '"Sequence 01 1"',      category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"] },
+  { id: "m1-video-assignment",   title: '"Video Assignment"',   template: '"Video Assignment"',   category: "new", sortBy: "uploadDate", tags: ["phrase"], description: "School project uploads." },
+  { id: "m1-bandicam",           title: '"Bandicam"',           template: '"Bandicam"',           category: "new", sortBy: "uploadDate", tags: ["phrase", "screen-recorder", "game-capture"] },
+  { id: "m1-javaw",              title: '"Javaw" (Minecraft)',   template: '"Javaw"',              category: "new", sortBy: "uploadDate", tags: ["phrase", "game-capture"] },
+  { id: "m1-copy-of-copy",       title: '"Copy of Copy of"',    template: '"Copy of Copy of"',    category: "new", sortBy: "uploadDate", tags: ["phrase"] },
+  { id: "m1-video-output",       title: '"Video Output"',       template: '"Video Output"',       category: "new", sortBy: "uploadDate", tags: ["phrase", "smartphone"] },
+  { id: "m1-portrait-nanny",     title: '"Portrait Video Nanny Canon"', template: '"Portrait Video Nanny Canon"', category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor", "nsfw"] },
+  { id: "m1-oculus-vrshell",     title: '"Com Oculus Vrshell"', template: '"Com Oculus Vrshell"', category: "new", sortBy: "uploadDate", tags: ["phrase", "vr"] },
+  { id: "m1-oculus-metacam",     title: '"Com Oculus Metacam"', template: '"Com Oculus Metacam"', category: "new", sortBy: "uploadDate", tags: ["phrase", "vr"] },
+  { id: "m1-injected",           title: '"Injected" (360 video)', template: '"Injected"',         category: "new", sortBy: "uploadDate", tags: ["phrase", "360-video"], description: "Filter by 360 Video on YouTube for best results." },
+  { id: "m1-microsoftteams",     title: '"MicrosoftTeams Video"', template: '"MicrosoftTeams Video"', category: "new", sortBy: "uploadDate", tags: ["phrase", "screen-recorder"] },
+
+  { id: "m1-inshot-date",    title: "InShot YYYYMMDD",   template: "InShot {date}",   category: "new", sortBy: "uploadDate", tags: ["filename", "video-editor", "smartphone"], dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-youcut-date",    title: "YouCut YYYYMMDD",   template: "YouCut {date}",   category: "new", sortBy: "uploadDate", tags: ["filename", "video-editor", "smartphone"], dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-km-date",        title: "KM YYYYMMDD",       template: "KM {date}",       category: "new", sortBy: "uploadDate", tags: ["filename", "video-editor"],               dateFormat: "YYYYMMDD", yearRange: [2021, 2025] },
+  { id: "m1-date-compact",   title: "YYYYMMDD",          template: "{date}",          category: "new", sortBy: "uploadDate", tags: ["filename", "date-based"],                 dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-win-date",       title: "WIN YYYYMMDD",      template: "WIN {date}",      category: "new", sortBy: "uploadDate", tags: ["filename", "webcam"],                     dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-capture-date",   title: "Capture YYYYMMDD",  template: "Capture {date}",  category: "new", sortBy: "uploadDate", tags: ["filename", "webcam"],                     dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-vid-date",       title: "VID YYYYMMDD",      template: "VID {date}",      category: "new", sortBy: "uploadDate", tags: ["filename", "smartphone", "android"],      dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-video-date",     title: '"Video YYYYMMDD"',  template: '"Video {date}"',  category: "new", sortBy: "uploadDate", tags: ["filename", "date-based"],                 dateFormat: "YYYYMMDD", yearRange: [2020, 2025] },
+  { id: "m1-desktop-date",   title: "Desktop YYYY MM DD", template: "Desktop {date}", category: "new", sortBy: "uploadDate", tags: ["filename", "game-capture", "screen-recorder"], dateFormat: "YYYY MM DD", yearRange: [2020, 2025] },
+  { id: "m1-whatsapp-year",  title: "WhatsApp Video YYYY", template: "WhatsApp Video {year}", category: "new", sortBy: "uploadDate", tags: ["filename", "smartphone"], yearRange: [2020, 2025] },
+  { id: "m1-my-movie-num",   title: '"My Movie #"',      template: '"My Movie {num}"', category: "new", sortBy: "uploadDate", tags: ["phrase", "video-editor"], numPad: 1, numMin: 1, numMax: 20 },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MAP 2 — Old & forgotten videos with ~0 views  |  Sort by: View Count
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // Camera filenames — 4-digit (0000–9999)
+  { id: "m2-img",    title: "IMG XXXX",          template: "IMG {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camera", "smartphone"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-mvi",    title: "MVI XXXX",          template: "MVI {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-mov",    title: "MOV XXXX",          template: "MOV {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camera", "ios"],        numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-100",    title: "100 XXXX",          template: "100 {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-sam",    title: "SAM XXXX (Samsung)", template: "SAM {num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera", "smartphone"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-dsc",    title: "DSC XXXX",          template: "DSC {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camera", "dslr"],       numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-sdv",    title: "SDV XXXX (Sony)",   template: "SDV {num}",    category: "old", sortBy: "viewCount", tags: ["filename", "camcorder"],            numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-dscf",   title: "DSCFXXXX (Fuji)",   template: "DSCF{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera", "dslr"],       numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-dscn",   title: "DSCNXXXX (Nikon)",  template: "DSCN{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera", "dslr"],       numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-pict",   title: "PICTXXXX",          template: "PICT{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-maq0",   title: "MAQ0XXXX",          template: "MAQ0{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-file",   title: "FILEXXXX (dashcam)", template: "FILE{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "dashcam"],              numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-m2u0",   title: "M2U0XXXX (camcorder)", template: "M2U0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camcorder"],           numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-mah0",   title: "MAH0XXXX",          template: "MAH0{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-cimg",   title: "CIMGXXXX",          template: "CIMG{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-imgp",   title: "IMGPXXXX",          template: "IMGP{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-video4", title: "VideoXXXX",         template: "Video{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-mov0",   title: "MOV0XXXX",          template: "MOV0{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-m4h0",   title: "M4H0XXXX",          template: "M4H0{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-m4v0",   title: "M4V0XXXX",          template: "M4V0{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-sdc1",   title: "SDC1XXXX",          template: "SDC1{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-sany",   title: "SANYXXXX",          template: "SANY{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-hpim",   title: "HPIMXXXX",          template: "HPIM{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-gedc",   title: "GEDCXXXX",          template: "GEDC{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-xxxx-mp4", title: "XXXX.mp4",        template: "{num}.mp4",   category: "old", sortBy: "viewCount", tags: ["filename", "file-format"],          numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-movi",   title: "MOVIXXXX (drone/dashcam)", template: "MOVI{num}", category: "old", sortBy: "viewCount", tags: ["filename", "drone", "dashcam"], numPad: 4, numMin: 0, numMax: 1050 },
+  { id: "m2-svm-a",  title: "SVM AXXXX",         template: "SVM A{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"],                numPad: 4, numMin: 0, numMax: 1000 },
+  { id: "m2-kvid",   title: "KVIDXXXX",          template: "KVID{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 1000 },
+  { id: "m2-p100",   title: "P100XXXX",          template: "P100{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],               numPad: 4, numMin: 0, numMax: 1999 },
+  { id: "m2-rec",    title: "REC XXXX (drone/dashcam)", template: "REC {num}", category: "old", sortBy: "viewCount", tags: ["filename", "drone", "dashcam"], numPad: 4, numMin: 0, numMax: 1000 },
+
+  // GoPro
+  { id: "m2-gopr",   title: "GOPRXXXX (GoPro)", template: "GOPR{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-gp01",   title: "GP01XXXX (GoPro)", template: "GP01{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-gx01",   title: "GX01XXXX (GoPro)", template: "GX01{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-gh01",   title: "GH01XXXX (GoPro)", template: "GH01{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 0, numMax: 9999 },
+  { id: "m2-g01000", title: "G01000XX (GoPro)",  template: "G01000{num}", category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 2, numMin: 10, numMax: 99 },
+
+  // Drone
+  { id: "m2-dji",      title: "DJI XXXX (drone)",     template: "DJI {num}",     category: "old", sortBy: "viewCount", tags: ["filename", "drone"], numPad: 4, numMin: 0, numMax: 2000 },
+  { id: "m2-max-0xxx", title: "MAX 0XXX (DJI drone)",  template: "MAX 0{num}",    category: "old", sortBy: "viewCount", tags: ["filename", "drone"], numPad: 3, numMin: 1, numMax: 150 },
+  { id: "m2-caddx",    title: "CADDX0000XX (FPV drone)", template: "CADDX0000{num}", category: "old", sortBy: "viewCount", tags: ["filename", "drone"], numPad: 2, numMin: 1, numMax: 50 },
+
+  // Action cams
+  { id: "m2-amba",   title: "AMBAXXXX (action cam)", template: "AMBA{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 1, numMax: 5000 },
+  { id: "m2-ydxj",   title: "YDXJXXXX (action cam)", template: "YDXJ{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 1, numMax: 2000 },
+  { id: "m2-acxs0",  title: "ACXS0XXX (action cam)", template: "ACXS0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 3, numMin: 1, numMax: 100 },
+  { id: "m2-actp0",  title: "ACTP0XXX (action cam)", template: "ACTP0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 3, numMin: 1, numMax: 400 },
+  { id: "m2-loop0",  title: "LOOP0XXX (action cam)", template: "LOOP0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 3, numMin: 1, numMax: 100 },
+  { id: "m2-00xxxxa",title: "00XXXXA (action cam)",  template: "00{num}A",   category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 1, numMax: 2000 },
+  { id: "m2-fhd",    title: "FHDXXXX (action cam)",  template: "FHD{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "action-cam"], numPad: 4, numMin: 1, numMax: 1000 },
+
+  // Camera — larger ranges
+  { id: "m2-hdv",      title: "HDV XXXX",       template: "HDV {num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera", "camcorder"], numPad: 4, numMin: 1, numMax: 5000 },
+  { id: "m2-dsci",     title: "DSCIXXXX",       template: "DSCI{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 1, numMax: 4000 },
+  { id: "m2-snv3",     title: "SNV3XXXX",       template: "SNV3{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 1, numMax: 3000 },
+  { id: "m2-movxxxxa", title: "MOVXXXXA",       template: "MOV{num}A",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 3000 },
+  { id: "m2-zi6",      title: "Zi6 XXXX",       template: "Zi6 {num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 1, numMax: 2000 },
+  { id: "m2-clip",     title: "ClipXXXX",       template: "Clip{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 2000 },
+  { id: "m2-0xxxmts",  title: "0XXXX.MTS",      template: "0{num}.MTS", category: "old", sortBy: "viewCount", tags: ["filename", "camcorder"],           numPad: 4, numMin: 0, numMax: 2000 },
+  { id: "m2-ssp",      title: "SSPXXXXX",       template: "SSP{num}",   category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 5, numMin: 1, numMax: 2000 },
+  { id: "m2-imag",     title: "IMAGXXXX",       template: "IMAG{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera", "smartphone"],numPad: 4, numMin: 0, numMax: 2000 },
+  { id: "m2-cxxxx",    title: "CXXXX",          template: "C{num}",     category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 2000 },
+  { id: "m2-sunp",     title: "SUNPXXXX",       template: "SUNP{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 1500 },
+  { id: "m2-pc10",     title: "PC10XXXX",       template: "PC10{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 1, numMax: 1050 },
+  { id: "m2-ptdc",     title: "PTDCXXXX",       template: "PTDC{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 1000 },
+  { id: "m2-vclp",     title: "VCLPXXXX",       template: "VCLP{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 1, numMax: 1000 },
+  { id: "m2-vid0",     title: "VID0XXXX",       template: "VID0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera", "smartphone"],numPad: 4, numMin: 0, numMax: 5000 },
+  { id: "m2-dsc0",     title: "DSC 0XXXX",      template: "DSC 0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera", "dslr"],      numPad: 4, numMin: 0, numMax: 5000 },
+  { id: "m2-cam0",     title: "CAM0XXXX",       template: "CAM0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],              numPad: 4, numMin: 0, numMax: 5000 },
+  { id: "m2-vidео-ru", title: "ВидеоXXXX (Russian)", template: "Видео{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera", "localized"], numPad: 4, numMin: 0, numMax: 1000 },
+
+  // Camera — 3-digit numbers
+  { id: "m2-picture", title: "Picture XXX",    template: "Picture {num}", category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numMin: 1, numMax: 1220 },
+  { id: "m2-moto0",   title: "Moto_0XXX",      template: "Moto_0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numMin: 0, numMax: 999 },
+  { id: "m2-web0",    title: "WEB_0XXX",        template: "WEB_0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 1, numMax: 999 },
+  { id: "m2-im000",   title: "im000XXX",        template: "im000{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 1, numMax: 899 },
+  { id: "m2-zoom0",   title: "ZOOM0XXX",        template: "ZOOM0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 1, numMax: 800 },
+  { id: "m2-sva0",    title: "SV A0XXX",        template: "SV A0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 1, numMax: 600 },
+  { id: "m2-gedv0",   title: "GEDV0XXX",        template: "GEDV0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 1, numMax: 500 },
+  { id: "m2-im000b",  title: "IM000XXX (trail cam)", template: "IM000{num}", category: "old", sortBy: "viewCount", tags: ["filename", "trail-cam"], numPad: 3, numMin: 0, numMax: 400 },
+  { id: "m2-mav0",    title: "MAV 0XXX (Japan)", template: "MAV 0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera", "localized"], numPad: 3, numMin: 0, numMax: 399 },
+  { id: "m2-movie0",  title: "MOVIE 0XXX",      template: "MOVIE 0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"],   numPad: 3, numMin: 0, numMax: 300 },
+  { id: "m2-anmr0",   title: "ANMR0XXX",        template: "ANMR0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"],     numPad: 3, numMin: 0, numMax: 300 },
+  { id: "m2-snimek",  title: "Snímek XXX (Czech)", template: "Snímek {num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera", "localized"], numPad: 3, numMin: 1, numMax: 300 },
+  { id: "m2-digi0",   title: "DIGI0XXX",        template: "DIGI0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 300 },
+  { id: "m2-asf0",    title: "ASF 0XXX",        template: "ASF 0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 300 },
+  { id: "m2-ionx0",   title: "IONX0XXX",        template: "IONX0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 250 },
+  { id: "m2-vico0",   title: "VICO0XXX (dashcam)", template: "VICO0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "dashcam"],numPad: 3, numMin: 1, numMax: 250 },
+  { id: "m2-prms0",   title: "PRMS0XXX (trail cam)", template: "PRMS0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "trail-cam"], numPad: 3, numMin: 1, numMax: 200 },
+  { id: "m2-smov0",   title: "SMOV0XXX",        template: "SMOV0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 200 },
+  { id: "m2-rca0",    title: "RCA 0XXX",        template: "RCA 0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera", "camcorder"], numPad: 3, numMin: 1, numMax: 200 },
+  { id: "m2-mova0",   title: "MOVA0XXX",        template: "MOVA0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 200 },
+  { id: "m2-wideo",   title: "WideoXXX",        template: "Wideo{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 0, numMax: 199 },
+  { id: "m2-mdgc0",   title: "MDGC0XXX (trail cam)", template: "MDGC0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "trail-cam"], numPad: 3, numMin: 1, numMax: 150 },
+  { id: "m2-pcdv0",   title: "PCDV0XXX",        template: "PCDV0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 150 },
+  { id: "m2-hd00",    title: "HD0 0XXX",        template: "HD0 0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 0, numMax: 120 },
+  { id: "m2-hunt0",   title: "HUNT0XXX (trail cam)", template: "HUNT0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "trail-cam"], numPad: 3, numMin: 1, numMax: 100 },
+  { id: "m2-smdc0",   title: "SMDC0XXX",        template: "SMDC0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 100 },
+  { id: "m2-mvcv",    title: "MVC XXXV",        template: "MVC {num}V",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 3, numMin: 1, numMax: 100 },
+  { id: "m2-arcsoft", title: "ArcSoft VideoXXX", template: "ArcSoft Video{num}", category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"], numPad: 3, numMin: 1, numMax: 249 },
+  { id: "m2-zoom0b",  title: "ZOE 00XX (HTC)",  template: "ZOE 00{num}", category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 2, numMin: 1, numMax: 50 },
+  { id: "m2-ma0",     title: "MA0 00XX (Japan)", template: "MA0 00{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera", "localized"], numPad: 2, numMin: 0, numMax: 99 },
+  { id: "m2-mmf00",   title: "MMF00XX",         template: "MMF00{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 2, numMin: 0, numMax: 99 },
+
+  // Dual-variable patterns
+  { id: "m2-p1xx0xxx",  title: "P1XX0XXX (Panasonic)", template: "P1{num2}0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"], numPad: 3, numMin: 1, numMax: 999, num2Pad: 2, num2Min: 1, num2Max: 35 },
+  { id: "m2-paxx0xxx",  title: "PAXX0XXX",             template: "PA{num2}0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"], numPad: 3, numMin: 1, numMax: 499, num2Pad: 2, num2Min: 0, num2Max: 30 },
+  { id: "m2-pbxx0xxx",  title: "PBXX0XXX",             template: "PB{num2}0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"], numPad: 3, numMin: 1, numMax: 499, num2Pad: 2, num2Min: 0, num2Max: 30 },
+  { id: "m2-vxx0xxx",   title: "VXX0XXX",              template: "V{num2}0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"], numPad: 3, numMin: 101, numMax: 300, num2Pad: 2, num2Min: 0, num2Max: 50 },
+  { id: "m2-pcxx00xx",  title: "PCXX00XX",             template: "PC{num2}00{num}", category: "old", sortBy: "viewCount", tags: ["filename", "camera"], numPad: 2, numMin: 1, numMax: 99, num2Pad: 2, num2Min: 0, num2Max: 30 },
+  { id: "m2-sequence-xx-x", title: '"Sequence XX X"',  template: '"Sequence {num2} {num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 1, numMin: 1, numMax: 3, num2Pad: 2, num2Min: 1, num2Max: 99 },
+
+  // Nintendo DS / misc
+  { id: "m2-hni", title: "HNI 0XXX (Nintendo DS)", template: "HNI 0{num}", category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"], numPad: 3, numMin: 0, numMax: 100 },
+  { id: "m2-wa0", title: "WA0XXX",                  template: "WA0{num}",   category: "old", sortBy: "viewCount", tags: ["filename"],                 numPad: 3, numMin: 0, numMax: 999 },
+
+  // Hex / Samsung
+  { id: "m2-mol0-hex",  title: "MOL0XX (hex)",  template: "MOL0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 2, numBase: 16, numMin: 0, numMax: 255 },
+  { id: "m2-mol0-dec",  title: "MOL0XX (dec)",  template: "MOL0{num}",  category: "old", sortBy: "viewCount", tags: ["filename", "camera"],    numPad: 2, numMin: 0, numMax: 99 },
+  { id: "m2-4xxx-hex",  title: "4XXX (Samsung)", template: "4{num}",    category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numBase: 16, numMin: 0, numMax: 4095, description: "Example: 4A2F" },
+  { id: "m2-trim-4xxx", title: "Trim 4XXX",      template: "Trim 4{num}", category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numBase: 16, numMin: 0, numMax: 4095 },
+  { id: "m2-copy-4xxx", title: "Copy 4XXX",      template: "Copy 4{num}", category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numBase: 16, numMin: 0, numMax: 4095 },
+  { id: "m2-video-4xxx",title: "Video 4XXX",     template: "Video 4{num}", category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"], numPad: 3, numBase: 16, numMin: 0, numMax: 4095 },
+
+  // DVD
+  { id: "m2-vts-xxx-1",   title: "VTS XXX 1 (DVD)",    template: "VTS {num} 1",    category: "old", sortBy: "viewCount", tags: ["filename", "dvd"], numPad: 3, numMin: 0, numMax: 999 },
+  { id: "m2-vts-01-xxx",  title: "VTS 01 XXX (DVD)",   template: "VTS 01 {num}",   category: "old", sortBy: "viewCount", tags: ["filename", "dvd"], numPad: 3, numMin: 0, numMax: 999 },
+  { id: "m2-avseq",       title: "AVSEQXX (VCD/DVD)",  template: "AVSEQ{num}",     category: "old", sortBy: "viewCount", tags: ["filename", "dvd"], numPad: 2, numMin: 0, numMax: 99 },
+  { id: "m2-avseq-dat",   title: "AVSEQXX.DAT (VCD)",  template: "AVSEQ{num}.DAT", category: "old", sortBy: "viewCount", tags: ["filename", "dvd"], numPad: 2, numMin: 0, numMax: 99 },
+  { id: "m2-music0x-dat", title: "MUSIC0X.DAT (karaoke)", template: "MUSIC0{num}.DAT", category: "old", sortBy: "viewCount", tags: ["filename", "dvd"], numPad: 1, numMin: 1, numMax: 9 },
+  { id: "m2-video-ts-vob",title: '"Video_ts.vob" (DVD)', template: '"Video_ts.vob"', category: "old", sortBy: "viewCount", tags: ["filename", "dvd"] },
+  { id: "m2-vob-ext",     title: '".VOB" (DVD)',       template: '".VOB"',         category: "old", sortBy: "viewCount", tags: ["file-format", "dvd"] },
+
+  // Time of day
+  { id: "m2-hhmmss", title: '"HHMMSS" (time of day)', template: "{time}", category: "old", sortBy: "viewCount", tags: ["filename", "date-based"], description: "Random HHMMSS time string." },
+
+  // Video editor titles
+  { id: "m2-my-slideshow-video",  title: '"My Slideshow Video"',  template: '"My Slideshow Video"',  category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-my-slideshow",        title: '"My Slideshow"',        template: '"My Slideshow"',        category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-my-slideshow-xx",     title: '"My Slideshow XX"',     template: '"My Slideshow {num}"',  category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 2, numMin: 0, numMax: 99 },
+  { id: "m2-my-stupeflix",        title: '"My Stupeflix Video"',  template: '"My Stupeflix Video"',  category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-my-stupeflix-num",    title: '"My Stupeflix Video XXXX"', template: '"My Stupeflix Video {num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 4, numMin: 0, numMax: 1050 },
+  { id: "m2-my-videolicious",     title: '"My Videolicious Video"',template: '"My Videolicious Video"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-my-ezvid",            title: '"My Ezvid Video"',      template: '"My Ezvid Video"',      category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-sequence-xxx",        title: '"Sequence XXX"',        template: '"Sequence {num}"',      category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 3, numMin: 1, numMax: 200 },
+  { id: "m2-my-project",          title: '"My Project X"',        template: '"My Project {num}"',    category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 1, numMin: 0, numMax: 50 },
+  { id: "m2-yt-slideshow-creator",title: '"I created this video with the YouTube Slideshow Creator"', template: '"I created this video with the YouTube Slideshow Creator"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-yt-video-editor",     title: '"I created this video with the YouTube Video Editor"', template: '"I created this video with the YouTube Video Editor"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-my-stop-motion",      title: '"My stop motion movie"', template: '"My stop motion movie"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-stop-motion-avi",     title: '"Stop motion.avi"',     template: '"Stop motion.avi"',     category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"] },
+  { id: "m2-moviemakeronline",    title: '"Moviemakeronline com"', template: '"Moviemakeronline com"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-myvideo-convert",     title: '"myvideo convert2video com"', template: '"myvideo convert2video com"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-myvideo-imageto",     title: '"Myvideo imagetovideo com"', template: '"Myvideo imagetovideo com"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"] },
+  { id: "m2-filmato0",            title: '"Filmato 0XXX" (Italian)', template: '"Filmato 0{num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor", "localized"], numPad: 3, numMin: 1, numMax: 120 },
+  { id: "m2-il-mio-filmato",      title: '"Il mio filmato X" (Italian)', template: '"Il mio filmato {num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor", "localized"], numPad: 1, numMin: 1, numMax: 100 },
+  { id: "m2-kazam",               title: '"Kazam Screencast 000XX"', template: '"Kazam Screencast 000{num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "screen-recorder"], numPad: 2, numMin: 1, numMax: 50 },
+  { id: "m2-0001-0xxx",           title: '"0001 0XXX" (Blender 3D)', template: '"0001 0{num}"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], numPad: 3, numMin: 19, numMax: 500 },
+  { id: "m2-videoplayback-xxx",   title: "Videoplayback XXX",     template: "Videoplayback {num}", category: "old", sortBy: "viewCount", tags: ["filename"], numPad: 3, numMin: 1, numMax: 500 },
+  { id: "m2-xiaoying",            title: '"XiaoYing video"',       template: '"XiaoYing video"',    category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor", "smartphone"] },
+  { id: "m2-dvgrab",              title: '"Dvgrab" (DV capture)',  template: '"Dvgrab"',            category: "old", sortBy: "viewCount", tags: ["phrase", "camcorder"] },
+
+  // Screen recorder / game capture — date patterns
+  { id: "m2-screen-recording-date", title: "Screen Recording YYYY MM DD", template: "Screen Recording {date}", category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder", "smartphone"], dateFormat: "YYYY MM DD", yearRange: [2012, 2023] },
+  { id: "m2-bandicam-date",    title: "Bandicam YYYY MM DD",          template: "Bandicam {date}",          category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder", "game-capture"], dateFormat: "YYYY MM DD", yearRange: [2010, 2023] },
+  { id: "m2-scr-date",         title: "SCR YYYYMMDD",                 template: "SCR {date}",               category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder"],                 dateFormat: "YYYYMMDD",   yearRange: [2014, 2018] },
+  { id: "m2-simplescreenrec",  title: "Simplescreenrecorder YYYY MM DD", template: "Simplescreenrecorder {date}", category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder"],           dateFormat: "YYYY MM DD", yearRange: [2023, 2025] },
+  { id: "m2-xrecorder-yyyymmdd", title: "XRecorder YYYYMMDD",         template: "XRecorder {date}",         category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder", "smartphone"],   dateFormat: "YYYYMMDD",   yearRange: [2024, 2026] },
+  { id: "m2-xrecorder-ddmm",   title: "XRecorder DDMMYYYY",           template: "XRecorder {date}",         category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder", "smartphone"],   dateFormat: "DDMMYYYY",   yearRange: [2021, 2024] },
+  { id: "m2-desktop-date",     title: "Desktop YYYY MM DD (game capture)", template: "Desktop {date}",      category: "old", sortBy: "viewCount", tags: ["filename", "game-capture", "screen-recorder"], dateFormat: "YYYY MM DD", yearRange: [2010, 2022] },
+  { id: "m2-javaw-date",       title: "Javaw YYYY MM DD (Minecraft)", template: "Javaw {date}",             category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"],                    dateFormat: "YYYY MM DD", yearRange: [2009, 2023] },
+  { id: "m2-chrome-date",      title: "Chrome YYYY MM DD",            template: "Chrome {date}",            category: "old", sortBy: "viewCount", tags: ["filename", "screen-recorder"],                 dateFormat: "YYYY MM DD", yearRange: [2010, 2023] },
+  { id: "m2-iw3mp-date",       title: "Iw3mp YYYYMMDD (COD 4)",       template: "Iw3mp {date}",             category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"],                    dateFormat: "YYYYMMDD",   yearRange: [2008, 2020] },
+  { id: "m2-codwawmp-date",    title: "CODWAWMP YYYY MM DD (COD WAW)", template: "CODWAWMP {date}",          category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"],                    dateFormat: "YYYY MM DD", yearRange: [2008, 2023] },
+  { id: "m2-hl2-date",         title: "Hl2 YYYY MM DD (Half-Life)",   template: "Hl2 {date}",               category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"],                    dateFormat: "YYYY MM DD", yearRange: [2008, 2023] },
+  { id: "m2-gta5-date",        title: "Grand Theft Auto 5 YYYY MM DD", template: "Grand Theft Auto 5 {date}", category: "old", sortBy: "viewCount", tags: ["filename", "game-capture"],                  dateFormat: "YYYY MM DD", yearRange: [2013, 2023] },
+  { id: "m2-720p-yymmdd",      title: "720p YYMMDD (GoAnimate/Vyond)", template: "720p {date}",             category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"],                    dateFormat: "YYMMDD",     yearRange: [2023, 2025] },
+
+  // Webcam — date patterns
+  { id: "m2-webcam-date",            title: "Webcam YYYYMMDD",                      template: "Webcam {date}",                      category: "old", sortBy: "viewCount", tags: ["filename", "webcam"],  dateFormat: "YYYYMMDD",      yearRange: [2007, 2010] },
+  { id: "m2-webcam-recorded-video",  title: "Webcam Recorded Video - Month D, YYYY",template: "Webcam Recorded Video - {date}",      category: "old", sortBy: "viewCount", tags: ["phrase", "webcam"],   dateFormat: "Month D, YYYY", yearRange: [2008, 2010] },
+  { id: "m2-webcam-video-month",     title: "Webcam video Month D, YYYY",           template: "Webcam video {date}",                 category: "old", sortBy: "viewCount", tags: ["phrase", "webcam"],   dateFormat: "Month D, YYYY", yearRange: [2010, 2012] },
+  { id: "m2-webcam-video-from",      title: "Webcam video from Month D, YYYY",      template: "Webcam video from {date}",            category: "old", sortBy: "viewCount", tags: ["phrase", "webcam"],   dateFormat: "Month D, YYYY", yearRange: [2011, 2016] },
+  { id: "m2-quickcapture",           title: '"QuickCapture Video - Month D, YYYY"', template: '"QuickCapture Video - {date}"',       category: "old", sortBy: "viewCount", tags: ["phrase", "webcam"],   dateFormat: "Month D, YYYY", yearRange: [2007, 2013] },
+
+  // Misc date-based
+  { id: "m2-date-compact",    title: "YYYYMMDD (old era)",             template: "{date}",                  category: "old", sortBy: "viewCount", tags: ["filename", "date-based"],        dateFormat: "YYYYMMDD",      yearRange: [2008, 2018] },
+  { id: "m2-win-date",        title: "WIN YYYYMMDD (>2013)",           template: "WIN {date}",              category: "old", sortBy: "viewCount", tags: ["filename", "webcam"],             dateFormat: "YYYYMMDD",      yearRange: [2013, 2022] },
+  { id: "m2-vid-date",        title: "VID YYYYMMDD (>2008)",           template: "VID {date}",              category: "old", sortBy: "viewCount", tags: ["filename", "smartphone", "android"], dateFormat: "YYYYMMDD",  yearRange: [2008, 2019] },
+  { id: "m2-capture-date",    title: "Capture YYYYMMDD (>2008)",       template: "Capture {date}",          category: "old", sortBy: "viewCount", tags: ["filename", "webcam"],             dateFormat: "YYYYMMDD",      yearRange: [2008, 2019] },
+  { id: "m2-inshot-date",     title: "InShot YYYYMMDD (>2016)",        template: "InShot {date}",           category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"],       dateFormat: "YYYYMMDD",      yearRange: [2016, 2022] },
+  { id: "m2-pxl-date",        title: "PXL YYYYMMDD (Pixel, >2020)",   template: "PXL {date}",              category: "old", sortBy: "viewCount", tags: ["filename", "smartphone", "android"], dateFormat: "YYYYMMDD",  yearRange: [2020, 2024] },
+  { id: "m2-aud-date",        title: "AUD-YYYYMMDD (>2017)",           template: "AUD-{date}",              category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"],         dateFormat: "YYYYMMDD",      yearRange: [2017, 2023] },
+  { id: "m2-wp-date",         title: "WP YYYYMMDD (>2011)",            template: "WP {date}",               category: "old", sortBy: "viewCount", tags: ["filename", "date-based"],         dateFormat: "YYYYMMDD",      yearRange: [2011, 2019] },
+  { id: "m2-video-date",      title: '"Video YYYYMMDD" (>2012)',        template: '"Video {date}"',          category: "old", sortBy: "viewCount", tags: ["filename", "date-based"],         dateFormat: "YYYYMMDD",      yearRange: [2012, 2020] },
+  { id: "m2-youcut-date",     title: "YouCut YYYYMMDD (>2018)",        template: "YouCut {date}",           category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"],       dateFormat: "YYYYMMDD",      yearRange: [2018, 2023] },
+  { id: "m2-km-date",         title: "Km YYYYMMDD (>2021)",            template: "Km {date}",               category: "old", sortBy: "viewCount", tags: ["filename", "video-editor"],       dateFormat: "YYYYMMDD",      yearRange: [2021, 2024] },
+  { id: "m2-whatsapp-date",   title: "WhatsApp Video YYYY MM DD",      template: "WhatsApp Video {date}",   category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"],         dateFormat: "YYYY MM DD",    yearRange: [2015, 2023] },
+  { id: "m2-wa-vid-date",     title: "WA VID YYYYMMDD (>2018)",        template: "WA VID {date}",           category: "old", sortBy: "viewCount", tags: ["filename", "smartphone"],         dateFormat: "YYYYMMDD",      yearRange: [2018, 2023] },
+  { id: "m2-kakaotalk-date",  title: "KakaoTalk Video YYYY MM",        template: "KakaoTalk Video {date}",  category: "old", sortBy: "viewCount", tags: ["filename", "smartphone", "localized"], dateFormat: "YYYY MM", yearRange: [2012, 2020] },
+  { id: "m2-gmt-date",        title: "GMTYYYYMMDD (Zoom)",             template: "GMT{date}",               category: "old", sortBy: "viewCount", tags: ["filename", "zoom"],               dateFormat: "YYYYMMDD",      yearRange: [2015, 2023] },
+  { id: "m2-month-dd-yyyy",   title: '"Month DD, YYYY" (phone)',       template: '"{date}"',                category: "old", sortBy: "viewCount", tags: ["phrase", "smartphone", "date-based"], dateFormat: "Month DD, YYYY", yearRange: [2008, 2016] },
+  { id: "m2-flipagram-date",  title: "Flipagram Month YYYY",           template: "Flipagram {date}",        category: "old", sortBy: "viewCount", tags: ["filename", "video-editor", "smartphone"], dateFormat: "Month YYYY", yearRange: [2013, 2019] },
+  { id: "m2-ar-drone",        title: '"AR.Drone 2.0 Video: YYYY"',     template: '"AR.Drone 2.0 Video: {year}"', category: "old", sortBy: "viewCount", tags: ["phrase", "drone"], yearRange: [2015, 2021] },
+  { id: "m2-project-pdt",     title: '"Project of DD Mth YYYY PDT"',   template: '"Project of {date} PDT"', category: "old", sortBy: "viewCount", tags: ["phrase", "video-editor"], dateFormat: "DD Mth YYYY", yearRange: [2011, 2011] },
+
+  // Phone / generic phrases
+  { id: "m2-sent-blackberry",  title: '"Sent from my blackberry smartphone"', template: '"Sent from my blackberry smartphone"', category: "old", sortBy: "viewCount", tags: ["phrase", "smartphone"] },
+  { id: "m2-android-phone",    title: '"This video was uploaded from an Android phone"', template: '"This video was uploaded from an Android phone"', category: "old", sortBy: "viewCount", tags: ["phrase", "smartphone", "android"] },
+  { id: "m2-tweetcaster",      title: '"Video from Tweetcaster"',       template: '"Video from Tweetcaster"',      category: "old", sortBy: "viewCount", tags: ["phrase", "smartphone"] },
+  { id: "m2-sprint-picturemail",title: '"Sprint PictureMail"',          template: '"Sprint PictureMail"',          category: "old", sortBy: "viewCount", tags: ["phrase", "smartphone"] },
+  { id: "m2-kopiya-video",     title: '"копия видео" (Russian)',        template: '"копия видео"',                  category: "old", sortBy: "viewCount", tags: ["phrase", "localized"] },
+  { id: "m2-kopiya-video2",    title: '"копия видео Копия видео"',      template: '"копия видео Копия видео"',      category: "old", sortBy: "viewCount", tags: ["phrase", "localized"] },
+  { id: "m2-test-upload",      title: '"Test upload"',                  template: '"Test upload"',                  category: "old", sortBy: "viewCount", tags: ["phrase"] },
+  { id: "m2-temp-video-share", title: '"Temp video for share" (drone)', template: '"Temp video for share"',         category: "old", sortBy: "viewCount", tags: ["phrase", "drone"] },
+  { id: "m2-axon-body",        title: '"Axon Body * Video" (body cam)', template: '"Axon Body * Video"',            category: "old", sortBy: "viewCount", tags: ["phrase"] },
+  { id: "m2-axon-flex",        title: '"Axon Flex Video" (body cam)',   template: '"Axon Flex Video"',              category: "old", sortBy: "viewCount", tags: ["phrase"] },
+
+  // NSFW
+  { id: "m2-240p-400k",  title: "240p 400k (Playlist filter)", template: "240p 400k",  category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+  { id: "m2-480p-600k",  title: "480p 600k",                   template: "480p 600k",  category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+  { id: "m2-480p-2000k", title: "480p 2000k",                  template: "480p 2000k", category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+  { id: "m2-720p-1500k", title: "720p 1500k",                  template: "720p 1500k", category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+  { id: "m2-720p-4000k", title: "720p 4000k",                  template: "720p 4000k", category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+  { id: "m2-clips4sale", title: "Clips4Sale (Playlist filter)", template: "Clips4Sale", category: "old", sortBy: "viewCount", tags: ["phrase", "nsfw"] },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MAP 3 — Low-view videos from 2006–2008  |  Sort by: View Count + Before:
+  // ══════════════════════════════════════════════════════════════════════════
+
+  { id: "m3-picture-mail",       title: '"You have new picture mail! (video)"', template: '"You have new picture mail! (video)"', category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone"] },
+  { id: "m3-media1-3gp",         title: '"Media1.3gp"',         template: '"Media1.3gp"',          category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "smartphone", "file-format"] },
+  { id: "m3-media1-3g2",         title: '"Media1.3g2"',         template: '"Media1.3g2"',          category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "smartphone", "file-format"] },
+  { id: "m3-video-3g2",          title: '"Video.3g2"',          template: '"Video.3g2"',           category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "smartphone", "file-format"] },
+  { id: "m3-new-mms",            title: '"New Multimedia Message"', template: '"New Multimedia Message"', category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone"] },
+  { id: "m3-mms",                title: '"Multimedia Message"', template: '"Multimedia Message"',   category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone"] },
+  { id: "m3-video-from-my-phone",title: '"Video from my phone"', template: '"Video from my phone"', category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone"] },
+  { id: "m3-video-uploaded",     title: '"Video uploaded from my mobile phone"', template: '"Video uploaded from my mobile phone"', category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone"] },
+  { id: "m3-video-van-mijn",     title: '"Video van Mijn telefoon" (Dutch)', template: '"Video van Mijn telefoon"', category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone", "localized"] },
+  { id: "m3-video0xx",           title: "Video0XX (early camera)", template: "Video0{num}",        category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "camera"], numPad: 2, numMin: 0, numMax: 10 },
+  { id: "m3-vid0xx",             title: "Vid0XX (early camera)",   template: "Vid0{num}",          category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "camera"], numPad: 2, numMin: 0, numMax: 10 },
+  { id: "m3-mov000xx",           title: "MOV000XX (early camera)", template: "MOV000{num}",        category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["filename", "camera"], numPad: 2, numMin: 0, numMax: 10 },
+  { id: "m3-for-date",           title: '"For Month DD, YYYY"',    template: '"For {date}"',       category: "pre2008", sortBy: "viewCount", beforeYear: 2008, tags: ["phrase", "smartphone", "date-based"], dateFormat: "Month DD, YYYY", yearRange: [2004, 2008] },
+  { id: "m3-recorded-flip-cam",  title: '"Recorded on … using a Flip Video Camcorder"', template: '"Recorded on {date} using a Flip Video Camcorder"', category: "pre2008", sortBy: "viewCount", beforeYear: 2009, tags: ["phrase", "camcorder"], dateFormat: "Month DD, YYYY", yearRange: [2006, 2009] },
+  { id: "m3-recorded-flip-cam2", title: '"Recorded on … using a Flip Video Camera"',    template: '"Recorded on {date} using a Flip Video Camera"',    category: "pre2008", sortBy: "viewCount", beforeYear: 2009, tags: ["phrase", "camcorder"], dateFormat: "Month DD, YYYY", yearRange: [2006, 2009] },
+  { id: "m3-created-flipshare",  title: '"Created on … using FlipShare"',               template: '"Created on {date} using FlipShare"',               category: "pre2008", sortBy: "viewCount", beforeYear: 2009, tags: ["phrase", "camcorder"], dateFormat: "Month DD, YYYY", yearRange: [2006, 2009] },
+
+];
+  </script>
+  <script>
+    // ─── Guard ────────────────────────────────────────────────────────────────
+    if (!window.PATTERNS || !Array.isArray(window.PATTERNS) || !window.PATTERNS.length) {
+      document.body.innerHTML = `
+        <div class="error-screen">
+          <div>
+            <div class="error-title">patterns.js not loaded</div>
+            <div class="error-body">
+              Make sure <code>patterns.js</code> is in the same folder as <code>index.html</code>
+              and defines <code>window.PATTERNS</code> as a non-empty array.
+            </div>
+          </div>
+        </div>`;
+      throw new Error('PATTERNS not defined');
+    }
+
+    // ─── Constants ────────────────────────────────────────────────────────────
+    const MONTHS_FULL  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const SP = { uploadDate: 'CAI', viewCount: 'CAASAhAB' };
+    const ERA_LABEL = { new: 'New', old: 'Old', pre2008: 'Pre-2008' };
+    const SORT_LABEL = { uploadDate: 'Upload Date', viewCount: 'View Count' };
+
+    // ─── State ────────────────────────────────────────────────────────────────
+    let pinnedId   = null;
+    let activeEra  = 'all';
+    let activeTags = new Set();
+    let searchText = '';
+
+    // ─── Filtering ────────────────────────────────────────────────────────────
+    function getFiltered() {
+      return window.PATTERNS.filter(p => {
+        if (activeEra !== 'all' && p.category !== activeEra) return false;
+        if (activeTags.size > 0 && ![...activeTags].every(t => (p.tags || []).includes(t))) return false;
+        if (searchText) {
+          const q = searchText.toLowerCase();
+          return (
+            p.title.toLowerCase().includes(q) ||
+            p.template.toLowerCase().includes(q) ||
+            (p.tags || []).some(t => t.toLowerCase().includes(q))
+          );
+        }
+        return true;
+      });
+    }
+
+    function pickPattern() {
+      if (pinnedId) {
+        const p = window.PATTERNS.find(x => x.id === pinnedId);
+        if (p) return p;
+      }
+      const list = getFiltered();
+      return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+    }
+
+    // ─── Date generation ──────────────────────────────────────────────────────
+    function randDate(p) {
+      const [y0, y1] = p.yearRange || [2015, 2023];
+      const t0 = new Date(y0, 0, 1).getTime();
+      const t1 = new Date(y1, 11, 31).getTime();
+      return new Date(t0 + Math.random() * (t1 - t0));
+    }
+
+    function fmtDate(date, fmt) {
+      const Y4  = date.getFullYear();
+      const Y2  = String(Y4).slice(-2);
+      const mi  = date.getMonth();
+      const MM  = String(mi + 1).padStart(2, '0');
+      const DD  = String(date.getDate()).padStart(2, '0');
+      const D   = String(date.getDate());
+
+      // Replace in order: longest/most-specific tokens first
+      return (fmt || 'YYYYMMDD')
+        .replace('YYYY',  Y4)
+        .replace('YY',    Y2)
+        .replace('Month', MONTHS_FULL[mi])
+        .replace('Mth',   MONTHS_SHORT[mi])
+        .replace('MM',    MM)
+        .replace('DD',    DD)
+        .replace(/\bD\b/, D);   // standalone day, no leading zero
+    }
+
+    // ─── Number generation ────────────────────────────────────────────────────
+    function genNum(p, which) {
+      const isTwo = which === 2;
+      const pad  = isTwo ? (p.num2Pad  ?? 2) : (p.numPad  ?? 4);
+      const base = isTwo ? (p.num2Base ?? 10) : (p.numBase ?? 10);
+      const defMax = base === 16 ? (Math.pow(16, pad) - 1) : (Math.pow(10, pad) - 1);
+      const defMin = 0;
+      const min  = isTwo ? (p.num2Min  ?? defMin) : (p.numMin  ?? defMin);
+      const max  = isTwo ? (p.num2Max  ?? defMax) : (p.numMax  ?? defMax);
+      const n    = Math.floor(Math.random() * (max - min + 1)) + min;
+      return n.toString(base).toUpperCase().padStart(pad, '0');
+    }
+
+    // ─── Query builder ────────────────────────────────────────────────────────
+    function buildQuery(p) {
+      const useRandDate = document.getElementById('randomDate').checked;
+      const useRandNum  = document.getElementById('randomNum').checked;
+      let q = p.template;
+
+      if (q.includes('{date}')) {
+        let dateStr;
+        if (useRandDate) {
+          dateStr = fmtDate(randDate(p), p.dateFormat);
+        } else {
+          const val = document.getElementById('manualDateInput').value;
+          dateStr = val
+            ? fmtDate(new Date(val + 'T12:00:00'), p.dateFormat)
+            : fmtDate(randDate(p), p.dateFormat);
+        }
+        q = q.replace('{date}', dateStr);
+      }
+
+      if (q.includes('{year}')) {
+        const [y0, y1] = p.yearRange || [2015, 2023];
+        if (useRandDate) {
+          q = q.replace('{year}', y0 + Math.floor(Math.random() * (y1 - y0 + 1)));
+        } else {
+          const val = document.getElementById('manualDateInput').value;
+          q = q.replace('{year}', val ? val.slice(0, 4) : (y0 + Math.floor(Math.random() * (y1 - y0 + 1))));
+        }
+      }
+
+      if (q.includes('{time}')) {
+        const h = Math.floor(Math.random() * 24);
+        const m = Math.floor(Math.random() * 60);
+        const s = Math.floor(Math.random() * 60);
+        q = q.replace('{time}', String(h).padStart(2,'0') + String(m).padStart(2,'0') + String(s).padStart(2,'0'));
+      }
+
+      if (q.includes('{num}')) {
+        if (useRandNum) {
+          q = q.replace('{num}', genNum(p, 1));
+        } else {
+          const val = document.getElementById('manualNumInput').value;
+          const numStr = val !== ''
+            ? String(parseInt(val, 10)).padStart(p.numPad ?? 4, '0')
+            : genNum(p, 1);
+          q = q.replace('{num}', numStr);
+        }
+      }
+
+      if (q.includes('{num2}')) {
+        q = q.replace('{num2}', genNum(p, 2));
+      }
+
+      if (p.beforeYear) q += ` Before:${p.beforeYear}`;
+
+      return q;
+    }
+
+    // ─── Render ───────────────────────────────────────────────────────────────
+    function renderTags() {
+      const tags = [...new Set(window.PATTERNS.flatMap(p => p.tags || []))].sort();
+      const el = document.getElementById('tagFilters');
+      el.innerHTML = '';
+      tags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.className = 'tag-chip' + (activeTags.has(tag) ? ' active' : '');
+        btn.textContent = tag;
+        btn.addEventListener('click', () => toggleTag(tag));
+        el.appendChild(btn);
+      });
+    }
+
+    function renderList() {
+      const list  = getFiltered();
+      const el    = document.getElementById('patternList');
+      const count = document.getElementById('listCount');
+      el.innerHTML = '';
+
+      if (!list.length) {
+        el.innerHTML = '<div class="list-empty">No patterns match.</div>';
+        count.textContent = '';
+        return;
+      }
+
+      count.textContent = `${list.length} pattern${list.length !== 1 ? 's' : ''}`;
+
+      list.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'pattern-item' + (p.id === pinnedId ? ' selected' : '');
+        item.addEventListener('click', () => togglePin(p.id));
+
+        const title = document.createElement('div');
+        title.className = 'pattern-item-title';
+        title.textContent = p.title;
+
+        const tmpl = document.createElement('div');
+        tmpl.className = 'pattern-item-template';
+        tmpl.textContent = p.template + (p.beforeYear ? ` Before:${p.beforeYear}` : '');
+
+        const tags = document.createElement('div');
+        tags.className = 'pattern-item-tags';
+        (p.tags || []).forEach(t => {
+          const span = document.createElement('span');
+          span.className = 'pattern-item-tag';
+          span.textContent = t;
+          tags.appendChild(span);
+        });
+
+        item.append(title, tmpl, tags);
+        el.appendChild(item);
+      });
+    }
+
+    function renderCard() {
+      const p = pinnedId ? window.PATTERNS.find(x => x.id === pinnedId) : null;
+      const empty   = document.getElementById('cardEmpty');
+      const content = document.getElementById('cardContent');
+
+      if (!p) {
+        empty.style.display = '';
+        content.style.display = 'none';
+        return;
+      }
+
+      empty.style.display = 'none';
+      content.style.display = '';
+
+      // Badges
+      const badges = document.getElementById('cardBadges');
+      badges.innerHTML = '';
+      if (p.category) {
+        const b = document.createElement('span');
+        b.className = `badge badge-${p.category}`;
+        b.textContent = ERA_LABEL[p.category] || p.category;
+        badges.appendChild(b);
+      }
+      const sortBy = p.sortBy || 'uploadDate';
+      const sb = document.createElement('span');
+      sb.className = sortBy === 'uploadDate' ? 'badge badge-date' : 'badge badge-count';
+      sb.textContent = '↑ ' + SORT_LABEL[sortBy];
+      badges.appendChild(sb);
+
+      document.getElementById('cardTitle').textContent    = p.title;
+      document.getElementById('cardTemplate').textContent = p.template;
+
+      const meta = [];
+      if (p.yearRange)   meta.push(`Years: ${p.yearRange[0]}–${p.yearRange[1]}`);
+      if (p.dateFormat)  meta.push(`Format: ${p.dateFormat}`);
+      if (p.numPad)      meta.push(`Digits: ${p.numPad}${p.numBase === 16 ? ' (hex)' : ''}`);
+      if (p.numMin !== undefined && p.numMax !== undefined) meta.push(`Range: ${p.numMin}–${p.numMax}`);
+      if (p.beforeYear)  meta.push(`Before: ${p.beforeYear}`);
+      if (p.description) meta.push(p.description);
+      document.getElementById('cardMeta').textContent = meta.join('   ·   ');
+    }
+
+    function renderPreview() {
+      const p = pickPattern();
+      const val  = document.getElementById('previewValue');
+      const sort = document.getElementById('previewSort');
+      if (!p) { val.textContent = '—'; val.className = 'preview-value'; sort.textContent = ''; return; }
+      val.textContent = buildQuery(p);
+      val.className = 'preview-value has-value';
+      const sortBy = p.sortBy || 'uploadDate';
+      sort.textContent = `YouTube sort: ${SORT_LABEL[sortBy]}`;
+    }
+
+    function render() {
+      renderTags();
+      renderList();
+      renderCard();
+      renderPreview();
+    }
+
+    // ─── Actions ──────────────────────────────────────────────────────────────
+    function toggleTag(tag) {
+      activeTags.has(tag) ? activeTags.delete(tag) : activeTags.add(tag);
+      render();
+    }
+
+    function togglePin(id) {
+      pinnedId = pinnedId === id ? null : id;
+      render();
+    }
+
+    function setEra(era) {
+      activeEra = era;
+      document.querySelectorAll('.era-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.era === era);
+      });
+      render();
+    }
+
+    function findVideo() {
+      const p = pickPattern();
+      if (!p) return;
+      const query  = buildQuery(p);
+      const sortBy = p.sortBy || 'uploadDate';
+      const sp     = SP[sortBy];
+      let url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+      if (sp) url += `&sp=${sp}`;
+      window.open(url, '_blank');
+      renderPreview();
+    }
+
+    // ─── Events ───────────────────────────────────────────────────────────────
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchText = e.target.value.trim();
+      render();
+    });
+
+    document.querySelectorAll('.era-tab').forEach(btn => {
+      btn.addEventListener('click', () => setEra(btn.dataset.era));
+    });
+
+    document.getElementById('randomDate').addEventListener('change', e => {
+      document.getElementById('manualDateField').classList.toggle('show', !e.target.checked);
+      renderPreview();
+    });
+
+    document.getElementById('randomNum').addEventListener('change', e => {
+      document.getElementById('manualNumField').classList.toggle('show', !e.target.checked);
+      renderPreview();
+    });
+
+    document.getElementById('manualDateInput').addEventListener('change', renderPreview);
+    document.getElementById('manualNumInput').addEventListener('input', renderPreview);
+    document.getElementById('findBtn').addEventListener('click', findVideo);
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    render();
+  </script>
+</body>
+</html>
